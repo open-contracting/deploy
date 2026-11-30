@@ -68,6 +68,7 @@ wordpress:
     - auto-update-plugin
     - disable-admin-view-transitions
     - disable-comments-pingbacks
+    - disable-random-content
     - disable-user-enumeration
     - mail-from
     - require-two-factor
