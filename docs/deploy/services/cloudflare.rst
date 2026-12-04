@@ -127,10 +127,6 @@ Records reference
      - ``pages.dev`` name
      - GitHub
    * - CNAME
-     - Various
-     - ``cname.super.so``
-     - Super
-   * - CNAME
      - ``cdn.credere``
      - ``cloudfront.net`` name
      - `AWS CloudFront <https://us-east-1.console.aws.amazon.com/cloudfront/v4/home?region=us-east-1#/distributions/E1NFC1BEGJ978N>`__
