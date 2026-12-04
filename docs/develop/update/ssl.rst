@@ -28,7 +28,7 @@ Create a private key and self-signed certificate
 
    .. code-block:: bash
 
-      openssl req -nodes -x509 -days 3650 -out server.crt -newkey rsa:2048 -keyout server.key -config server.conf
+      openssl req -nodes -x509 -days 3650 -out server.crt -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -keyout server.key -config server.conf
 
 #. Check the certificate.
 
