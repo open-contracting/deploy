@@ -2,8 +2,8 @@
 
 set -xeu
 
-# The branch or tag, e.g. "1.0-dev" or "1__0__0".
-ref="$GITHUB_REF_NAME"
+# The branch or tag, e.g. "1.0-dev" or "1__0__0". On pull_request, the PR's branch.
+ref="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
 # The first path component, e.g. "infrastructure" or "profiles".
 component="${PATH_PREFIX%%/*}"
 # The hostname, in case of proxy.
