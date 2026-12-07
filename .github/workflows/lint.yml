@@ -9,5 +9,7 @@ jobs:
       client-id: ${{ secrets.APP_CLIENT_ID }}
       private-key: ${{ secrets.APP_PRIVATE_KEY }}
     with:
-      skip-linter-language: true
-      skip-linter-requirements: true
+      ocds-noindent: 'yes'
+      ocds-no-csv: 'yes'
+      ocds-no-json: 'yes'
+      standard-maintenance-scripts-ignore: pytest,salt
