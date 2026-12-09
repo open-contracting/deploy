@@ -12,7 +12,7 @@ certifi==2026.11.20
     # via requests
 charset-normalizer==3.5.3
     # via requests
-docutils==0.23.1
+docutils==0.22.4
     # via sphinx
 furo==2025.12.19
     # via -r docs/requirements.in
@@ -39,7 +39,7 @@ snowballstemmer==3.2.1
     # via sphinx
 soupsieve==4.1.4
     # via beautifulsoup4
-sphinx==9.2.0
+sphinx==9.1.1
     # via
     #   furo
     #   sphinx-basic-ng
