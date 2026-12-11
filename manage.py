@@ -757,6 +757,8 @@ MYSQL_ORDER = (
 ACCOUNT_LEVEL_USED = {
     "account_dns_settings",
     "custom_pages",
+    "list",  # https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/
+    "list_item",
     "pages_project",
     "registrar_domain",
     "turnstile_widget",
@@ -875,8 +877,6 @@ ZONE_LEVEL_UNUSED = {
     # Web Application Firewall
     "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
     "content_scanning",  # https://developers.cloudflare.com/waf/detections/malicious-uploads/
-    "list",  # https://developers.cloudflare.com/waf/tools/lists/lists-api/
-    "list_item",
     "user_agent_blocking_rule",  # https://developers.cloudflare.com/waf/tools/user-agent-blocking/
     "zone_lockdown",  # https://developers.cloudflare.com/waf/tools/zone-lockdown/
     #
