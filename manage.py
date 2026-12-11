@@ -58,14 +58,16 @@ def print_resources(resources, *, disabled=True, default=False):
                 click.echo(f"{click.style(', '.join(domains), fg='yellow')}: {value}")
 
 
-def run_cf_terraforming(api_token, resource_type, identifier):
+def run_cf_terraforming(api_token, resource_type, identifier, *, account=None):
+    if account is None:
+        account = resource_type in ACCOUNT_LEVEL
     return subprocess.run(  # noqa: S603
         [  # noqa: S607
             "cf-terraforming",
             "generate",
             "--resource-type",
             f"cloudflare_{resource_type}",
-            "-a" if resource_type in ACCOUNT_LEVEL else "-z",
+            "-a" if account else "-z",
             identifier,
         ],
         # PATH is needed if cf-terraforming was installed via Homebrew.
@@ -198,8 +200,8 @@ def print_urls_from_email_message(file):
 @account_id_option
 def account(api_token, account_id):
     """Print account-level resources"""
-    for resource_type in sorted(ACCOUNT_LEVEL_USED):
-        result = run_cf_terraforming(api_token, resource_type, account_id)
+    for resource_type in sorted(ACCOUNT_LEVEL_USED | ACCOUNT_AND_ZONE_LEVEL_USED):
+        result = run_cf_terraforming(api_token, resource_type, account_id, account=True)
 
         if stdout := result.stdout:
             click.echo(stdout)
@@ -764,6 +766,10 @@ ACCOUNT_LEVEL_USED = {
     "turnstile_widget",
     "zone",
     "web_analytics_site",
+}
+# Resource types that exist at both levels, like the Bulk Redirect rule in the http_request_redirect phase.
+ACCOUNT_AND_ZONE_LEVEL_USED = {
+    "ruleset",
 }
 ACCOUNT_LEVEL_IGNORE = {
     "account",
