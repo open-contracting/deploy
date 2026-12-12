@@ -200,7 +200,7 @@ def print_urls_from_email_message(file):
 @account_id_option
 def account(api_token, account_id):
     """Print account-level resources"""
-    for resource_type in sorted(ACCOUNT_LEVEL_USED | ACCOUNT_AND_ZONE_LEVEL_USED):
+    for resource_type in sorted(ACCOUNT_LEVEL_USED | ALSO_ACCOUNT_LEVEL_USED):
         result = run_cf_terraforming(api_token, resource_type, account_id, account=True)
 
         if stdout := result.stdout:
@@ -217,7 +217,7 @@ def account(api_token, account_id):
 @click.option("--defaults", is_flag=True, help="Compare default resource types only")
 def zones(api_token, defaults):
     """Compare zones' resources"""
-    resource_types = ZONE_LEVEL_DEFAULT if defaults else ZONE_LEVEL_USED - {"dns_record"}
+    resource_types = ZONE_LEVEL_DEFAULT if defaults else (ZONE_LEVEL_USED | ALSO_ZONE_LEVEL_USED) - {"dns_record"}
 
     client = Cloudflare(api_token=api_token)
     zone_ids = {zone.name: zone.id for zone in client.zones.list()}
@@ -263,7 +263,7 @@ def zones(api_token, defaults):
         resources = defaultdict(list)
 
         for domain, zone_id in zone_ids.items():
-            result = run_cf_terraforming(api_token, resource_type, zone_id)
+            result = run_cf_terraforming(api_token, resource_type, zone_id, account=False)
 
             for line in get_error_messages(result):
                 click.secho(f"{domain}: {line}", fg="red", err=True)
@@ -361,8 +361,9 @@ def unused(api_token, account_id):
         ("UNSUPPORTED", UNSUPPORTED, ' msg="Unsupported terraform v5 provider resource" '),
     )
 
-    def _unused(result):
-        for name, values, substring in sets:
+    def _unused(result, *, expected=True):
+        # The expected errors are for the level of the set that contains the resource type.
+        for name, values, substring in sets if expected else ():
             if resource_type in values and substring not in result.stderr:
                 click.secho(f"{resource_type} not expected in {name}", fg="blue")
 
@@ -375,7 +376,9 @@ def unused(api_token, account_id):
             if (
                 ' msg="No resource IDs defined in Terraform for resource ' not in line
                 and not re.search(r'^no resources of type "\w+" found to generate$', line)
-                and not any(substring not in line or resource_type not in values for (_, values, substring) in sets)
+                and not (
+                    expected and any(substring in line and resource_type in values for (_, values, substring) in sets)
+                )
             ):
                 click.secho(f"{resource_type}: {line}", fg="red")
 
@@ -399,6 +402,8 @@ def unused(api_token, account_id):
         _unused(run_cf_terraforming(api_token, resource_type, account_id))
     for resource_type in sorted(ZONE_LEVEL - ZONE_LEVEL_USED - ZONE_LEVEL_DEFAULT):
         _unused(run_cf_terraforming(api_token, resource_type, zone_id))
+    for resource_type in sorted(ALSO_ACCOUNT_LEVEL_UNUSED):
+        _unused(run_cf_terraforming(api_token, resource_type, account_id, account=True), expected=False)
 
 
 @cli.group()
@@ -767,9 +772,19 @@ ACCOUNT_LEVEL_USED = {
     "zone",
     "web_analytics_site",
 }
-# Resource types that exist at both levels, like the Bulk Redirect rule in the http_request_redirect phase.
-ACCOUNT_AND_ZONE_LEVEL_USED = {
+# Resource types that exist at both levels are in the set for one level, and in one of these sets for the other.
+# Zone-level resource types that are also used at the account level, like the Bulk Redirect rule.
+ALSO_ACCOUNT_LEVEL_USED = {
     "ruleset",
+}
+# Zone-level resource types that also exist at the account level, where they are unused.
+ALSO_ACCOUNT_LEVEL_UNUSED = {
+    "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
+    "logpush_job",  # https://developers.cloudflare.com/logs/logpush/
+}
+# Account-level resource types that are also used at the zone level, like default custom error pages.
+ALSO_ZONE_LEVEL_USED = {
+    "custom_pages",  # https://developers.cloudflare.com/rules/custom-errors/
 }
 ACCOUNT_LEVEL_IGNORE = {
     "account",
