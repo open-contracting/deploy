@@ -76,6 +76,17 @@ def run_cf_terraforming(api_token, resource_type, identifier):
     )
 
 
+def sort_resources(hcl):
+    """Sort cf-terraforming's resource blocks by their bodies, and renumber their labels' index suffixes to match."""
+    blocks = sorted(
+        re.split(r"\n(?=resource )", hcl.strip()), key=lambda block: block.split("\n", 1)[1] if "\n" in block else ""
+    )
+    return "\n".join(
+        re.sub(r'^(resource "\w+" "[^"]*_)\d+(" \{)', rf"\g<1>{i}\2", block.strip() + "\n", count=1)
+        for i, block in enumerate(blocks)
+    )
+
+
 def salt_ssh(*args):
     return subprocess.run(["./run.py", *args], check=True, text=True, stdout=subprocess.PIPE).stdout  # noqa: S603 # trusted input
 
@@ -202,7 +213,7 @@ def account(api_token, account_id):
         result = run_cf_terraforming(api_token, resource_type, account_id)
 
         if stdout := result.stdout:
-            click.echo(stdout)
+            click.echo(sort_resources(stdout))
         else:
             click.secho(f"{resource_type} expected to output", fg="blue", err=True)
 
