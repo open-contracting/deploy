@@ -12,7 +12,8 @@ jobs:
       client-id: ${{ secrets.APP_CLIENT_ID }}
       private-key: ${{ secrets.APP_PRIVATE_KEY }}
     with:
+      # Install salt as a system-wide package.
+      standard-maintenance-scripts-ignore: pytest,salt
       ocds-noindent: 'yes'
       ocds-no-csv: 'yes'
       ocds-no-json: 'yes'
-      standard-maintenance-scripts-ignore: pytest,salt
