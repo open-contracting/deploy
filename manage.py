@@ -297,7 +297,9 @@ def zones(api_token, defaults):
             result = run_cf_terraforming(api_token, resource_type, zone_id, account=False)
 
             for line in get_error_messages(result):
-                click.secho(f"{domain}: {line}", fg="red", err=True)
+                # A zone without the resource type is omitted from the comparison.
+                if not re.search(r'^no resources of type "\w+" found to generate$', line):
+                    click.secho(f"{domain}: {line}", fg="red", err=True)
 
             disabled = False
             default = False
@@ -816,13 +818,13 @@ ACCOUNT_LEVEL_IGNORE = {
 ACCOUNT_LEVEL_FORBIDDEN = {
     "account_token",
     "api_token",
+    "logpush_job",  # https://developers.cloudflare.com/logs/logpush/
     "user",
     "workers_for_platforms_dispatch_namespace",  # https://developers.cloudflare.com/cloudflare-for-platforms/workers-for-platforms/reference/how-workers-for-platforms-works/
 }
 ACCOUNT_LEVEL_UNUSED = {
     "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
     "account_dns_settings_internal_view",  # https://developers.cloudflare.com/dns/internal-dns/
-    "logpush_job",  # https://developers.cloudflare.com/logs/logpush/
     "pages_domain",  # https://developers.cloudflare.com/rules/origin-rules/tutorials/point-to-pages-with-custom-domain/
     # AI https://developers.cloudflare.com/ai-gateway/ https://developers.cloudflare.com/ai-search/
     "ai_gateway",
@@ -875,6 +877,7 @@ ZONE_LEVEL_UNAUTHORIZED = {
 }
 ZONE_LEVEL_FORBIDDEN = {
     "api_shield",
+    "custom_hostname",  # https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/domain-support/
     "logpush_job",
     "regional_hostname",  # https://developers.cloudflare.com/data-localization/regional-services/
     "regional_tiered_cache",  # https://developers.cloudflare.com/smart-shield/configuration/regional-tiered-cache/
@@ -916,8 +919,6 @@ ZONE_LEVEL_UNUSED = {
     "page_shield_policy",  # https://developers.cloudflare.com/page-shield/
     # API Shield https://developers.cloudflare.com/api-shield/
     "api_shield_operation",
-    "api_shield_operation_schema_validation_settings",
-    "api_shield_schema",
     # SSL/TLS
     "authenticated_origin_pulls",  # https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/
     "authenticated_origin_pulls_certificate",
@@ -926,7 +927,6 @@ ZONE_LEVEL_UNUSED = {
     "mtls_certificate",  # https://developers.cloudflare.com/ssl/client-certificates/
     # Web Application Firewall
     "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
-    "content_scanning",  # https://developers.cloudflare.com/waf/detections/malicious-uploads/
     "user_agent_blocking_rule",  # https://developers.cloudflare.com/waf/tools/user-agent-blocking/
     "zone_lockdown",  # https://developers.cloudflare.com/waf/tools/zone-lockdown/
     #
@@ -947,7 +947,6 @@ ZONE_LEVEL_UNUSED = {
     #
     # Developer platform https://developers.cloudflare.com/directory/?product-group=Developer+platform
     #
-    "custom_hostname",  # https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/domain-support/
     "d1_database",  # https://developers.cloudflare.com/d1/
     "hyperdrive_config",  # https://developers.cloudflare.com/hyperdrive/
     "workers_route",  # https://developers.cloudflare.com/workers/configuration/routing/
@@ -1002,6 +1001,8 @@ ZONE_LEVEL_UNUSED = {
 }
 ZONE_LEVEL_DEPRECATED = {
     "api_shield_discovery_operation",
+    "api_shield_operation_schema_validation_settings",
+    "api_shield_schema",
     "snippets",
 }
 
@@ -1031,6 +1032,7 @@ UNSUPPORTED = {
     "moq_relay",
     "origin_cloud_region",
     # Application security
+    "content_scanning",  # https://developers.cloudflare.com/waf/detections/malicious-uploads/
     "security_insights_configuration",
     "security_txt",
     "vulnerability_scanner_credential",
