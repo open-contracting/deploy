@@ -67,6 +67,8 @@ def run_cf_terraforming(api_token, resource_type, identifier):
             f"cloudflare_{resource_type}",
             "-a" if resource_type in ACCOUNT_LEVEL else "-z",
             identifier,
+            "--terraform-binary-path",
+            Path("terraform").resolve(),
         ],
         # PATH is needed if cf-terraforming was installed via Homebrew.
         env={"CLOUDFLARE_API_TOKEN": api_token, "PATH": os.getenv("PATH")},
@@ -219,6 +221,18 @@ def account(api_token, account_id):
 
         for line in get_error_messages(result):
             click.secho(f"{resource_type}: {line}", fg="red", err=True)
+
+    # The Terraform provider removed cloudflare_registrar_domain, with no replacement.
+    client = Cloudflare(api_token=api_token)
+    registrations = sorted(
+        (
+            registration.model_dump(mode="json")
+            for registration in client.registrar.registrations.list(account_id=account_id)
+        ),
+        key=lambda registration: registration["domain_name"],
+    )
+    click.echo("# registrar_registrations")
+    click.echo(json.dumps(registrations, indent=2))
 
 
 @cloudflare.command()
@@ -769,7 +783,6 @@ ACCOUNT_LEVEL_USED = {
     "account_dns_settings",
     "custom_pages",
     "pages_project",
-    "registrar_domain",
     "turnstile_widget",
     "zone",
     "web_analytics_site",
@@ -788,6 +801,11 @@ ACCOUNT_LEVEL_FORBIDDEN = {
 ACCOUNT_LEVEL_UNUSED = {
     "account_dns_settings_internal_view",  # https://developers.cloudflare.com/dns/internal-dns/
     "pages_domain",  # https://developers.cloudflare.com/rules/origin-rules/tutorials/point-to-pages-with-custom-domain/
+    # AI https://developers.cloudflare.com/ai-gateway/ https://developers.cloudflare.com/ai-search/
+    "ai_gateway",
+    "ai_search_instance",
+    "ai_search_namespace",
+    "ai_search_token",
 }
 ACCOUNT_LEVEL_DEPRECATED = {
     "filter",
@@ -825,20 +843,15 @@ ZONE_LEVEL_BAD_REQUEST = {
     "custom_ssl",  # https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/#custom-ssltls
     "leaked_credential_check_rule",  # https://developers.cloudflare.com/waf/detections/leaked-credentials/
     "origin_ca_certificate",  # https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/
-    "zone_subscription",  # https://developers.cloudflare.com/tenant/how-to/manage-subscriptions/
-    # Cloudforce One https://developers.cloudflare.com/security-center/cloudforce-one/
-    "cloudforce_one_request_priority",
-    "cloudforce_one_request_asset",
 }
 ZONE_LEVEL_UNAUTHORIZED = {
     "argo_smart_routing",  # https://developers.cloudflare.com/argo-smart-routing/
     "custom_hostname_fallback_origin",
     "logpull_retention",
-    "logpush_job",
 }
 ZONE_LEVEL_FORBIDDEN = {
     "api_shield",
-    "api_shield_discovery_operation",
+    "logpush_job",
     "regional_hostname",  # https://developers.cloudflare.com/data-localization/regional-services/
     "regional_tiered_cache",  # https://developers.cloudflare.com/smart-shield/configuration/regional-tiered-cache/
     "spectrum_application",  # https://developers.cloudflare.com/spectrum/
@@ -847,6 +860,10 @@ ZONE_LEVEL_FORBIDDEN = {
 }
 ZONE_LEVEL_UNUSED = {
     "zone_setting",  # https://developers.cloudflare.com/terraform/tutorial/configure-https-settings/#1-create-zone-setting-configuration
+    "zone_subscription",  # https://developers.cloudflare.com/tenant/how-to/manage-subscriptions/
+    # Cloudforce One https://developers.cloudflare.com/security-center/cloudforce-one/
+    "cloudforce_one_request_asset",
+    "cloudforce_one_request_priority",
     #
     # Application performance https://developers.cloudflare.com/directory/?product-group=Application+performance
     #
@@ -971,12 +988,33 @@ UNSUPPORTED = {
     "account",
     "account_member",
     "account_subscription",
+    "oauth_client",
+    "share",
+    "share_recipient",
+    "share_resource",
+    "user_group",
+    "user_group_members",
+    # AI
+    "ai_gateway_dynamic_routing",
+    "ai_security",
+    "ai_security_custom_topics",
     # API Shield
     "schema_validation_operation_settings",  # https://developers.cloudflare.com/api-shield/security/schema-validation/
     "schema_validation_schemas",
     "schema_validation_settings",
     "token_validation_config",  # https://developers.cloudflare.com/api-shield/security/jwt-validation/
     "token_validation_rules",
+    # Application performance
+    "load_balancer_monitor_group",
+    "moq_relay",
+    "origin_cloud_region",
+    # Application security
+    "security_insights_configuration",
+    "security_txt",
+    "vulnerability_scanner_credential",
+    "vulnerability_scanner_credential_set",
+    "vulnerability_scanner_target_environment",
+    "waf_payload_logging_key",
     # Cloudforce One
     "cloudforce_one_request",
     "cloudforce_one_request_message",
@@ -985,16 +1023,49 @@ UNSUPPORTED = {
     # Developer platform
     "connectivity_directory_service",  # https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/
     "workflow",  # https://developers.cloudflare.com/workflows/
+    "email_sending_subdomain",
+    "flagship_app",
+    "flagship_flag",
+    "pipeline",
+    "pipeline_sink",
+    "pipeline_stream",
+    "precursor",
+    "r2_data_catalog",
+    "secrets_store",
+    "secrets_store_secret",
+    # Email security
+    "email_security_allow_policy",
+    "email_security_domain",
     # Logs https://developers.cloudflare.com/logs/
+    "field_extractor",
+    "log_explorer_dataset",
     "logpush_ownership_challenge",
+    "zone_tracing",
+    "zone_tracing_rules",
+    # Network
+    "dls_prefix_binding",
+    "magic_transit_cf1_site",
+    "magic_wan_bgp_filter_profile",
     # Organizations https://developers.cloudflare.com/fundamentals/organizations/
     "organization",
     "organization_profile",
     # Rules
     "cloud_connector_rules",  # https://developers.cloudflare.com/rules/cloud-connector/
+    "custom_page_asset",
+    "google_tag_gateway",
+    "monetization_rules",
+    "nel_setting",
     "snippet",  # https://developers.cloudflare.com/rules/snippets/
     # SSL/TLS
+    "authenticated_origin_pulls_hostname_certificate",
+    "certificate_authorities_hostname_associations",
+    "client_certificate",
+    "ct_alerting",
+    "custom_csr",
+    "custom_origin_trust_store",
+    "origin_tls_compliance_modes",
     "universal_ssl_setting",  # https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/
+    "zone_auto_origin_tls_kex",
     # Workers https://developers.cloudflare.com/workers/
     "worker",
     "worker_version",  # https://developers.cloudflare.com/workers/configuration/versions-and-deployments/#versions
@@ -1021,32 +1092,63 @@ UNSUPPORTED = {
     "zero_trust_access_service_token",
     "zero_trust_access_short_lived_certificate",
     "zero_trust_access_tag",
+    "zero_trust_casb_finding_type",
+    "zero_trust_casb_integration",
+    "zero_trust_casb_policy",
+    "zero_trust_casb_webhook",
+    "zero_trust_connectivity_settings",
+    "zero_trust_cws_basic_auth_credential",
+    "zero_trust_cws_basic_auth_secret",
+    "zero_trust_cws_deployment",
+    "zero_trust_cws_domain_acl",
+    "zero_trust_cws_policy",
+    "zero_trust_cws_policy_set",
+    "zero_trust_cws_rego_metadata",
+    "zero_trust_cws_rego_module",
+    "zero_trust_cws_tenant_structure",
+    "zero_trust_cws_tenant_structure_node",
+    "zero_trust_cws_workload",
     "zero_trust_device_custom_profile",
     "zero_trust_device_custom_profile_local_domain_fallback",
     "zero_trust_device_default_profile",
     "zero_trust_device_default_profile_certificates",
     "zero_trust_device_default_profile_local_domain_fallback",
+    "zero_trust_device_deployment_groups",
+    "zero_trust_device_ip_profile",
     "zero_trust_device_managed_networks",
     "zero_trust_device_posture_integration",
     "zero_trust_device_posture_rule",
     "zero_trust_device_settings",
+    "zero_trust_device_subnet",
+    "zero_trust_dex_rule",
     "zero_trust_dex_test",
     "zero_trust_dlp_custom_entry",
     "zero_trust_dlp_custom_profile",
+    "zero_trust_dlp_data_class",
+    "zero_trust_dlp_data_tag",
+    "zero_trust_dlp_data_tag_category",
     "zero_trust_dlp_dataset",
     "zero_trust_dlp_entry",
     "zero_trust_dlp_integration_entry",
     "zero_trust_dlp_predefined_entry",
     "zero_trust_dlp_predefined_profile",
+    "zero_trust_dlp_proximity_validator",
+    "zero_trust_dlp_sensitivity_group",
+    "zero_trust_dlp_sensitivity_level",
+    "zero_trust_dlp_sensitivity_level_order",
+    "zero_trust_dlp_settings",
     "zero_trust_dns_location",
     "zero_trust_gateway_certificate",
     "zero_trust_gateway_logging",
+    "zero_trust_gateway_pacfile",
     "zero_trust_gateway_policy",
     "zero_trust_gateway_proxy_endpoint",
     "zero_trust_gateway_settings",
     "zero_trust_list",
     "zero_trust_network_hostname_route",
     "zero_trust_organization",
+    "zero_trust_organization_trust_settings",
+    "zero_trust_resource_library_application",
     "zero_trust_risk_behavior",
     "zero_trust_risk_scoring_integration",
     "zero_trust_tunnel_cloudflared",
@@ -1054,6 +1156,7 @@ UNSUPPORTED = {
     "zero_trust_tunnel_cloudflared_route",
     "zero_trust_tunnel_cloudflared_virtual_network",
     "zero_trust_tunnel_warp_connector",
+    "zero_trust_tunnel_warp_connector_config",
     # Deprecated
     "firewall_rule",
 }
