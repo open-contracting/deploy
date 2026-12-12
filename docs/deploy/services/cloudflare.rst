@@ -303,6 +303,29 @@ Pages
 
 -  Click the *Custom domains* tab, click the *Set up a custom domain* button, and follow the prompts
 -  Click the *Settings* tab, click the pencil icon for *Branch control*, set *Preview branch* to *None*, and click *Save*
+-  :ref:`Redirect<cloudflare-bulk-redirects>` the ``pages.dev`` subdomain to the custom domain
+
+.. _cloudflare-bulk-redirects:
+
+Bulk Redirects
+~~~~~~~~~~~~~~
+
+-  Open `Bulk Redirects <https://dash.cloudflare.com/db6be30e1a0704432e9e1e32ac612fe9/bulk-redirects>`__
+-  Under *Bulk Redirect Lists*, click the ``pages_dev`` link
+-  Click the *Add redirect* button, and open the *Or, manually add URL redirects* dropdown
+
+   Source URL
+     ``PROJECT.pages.dev``
+   Target URL
+     ``https://CUSTOM.DOMAIN``
+   Status
+     301
+   Edit parameters
+     Check *Preserve query string*, *Subpath matching* and *Preserve path suffix*
+
+-  Click the *Save* button
+
+Reference: `Redirect *.pages.dev to a custom domain <https://developers.cloudflare.com/pages/how-to/redirect-to-custom-domain/>`__
 
 Miscellaneous
 ~~~~~~~~~~~~~

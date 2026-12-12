@@ -58,17 +58,18 @@ def print_resources(resources, *, disabled=True, default=False):
                 click.echo(f"{click.style(', '.join(domains), fg='yellow')}: {value}")
 
 
-def run_cf_terraforming(api_token, resource_type, identifier):
+def run_cf_terraforming(api_token, resource_type, identifier, *args, account):
     return subprocess.run(  # noqa: S603
         [  # noqa: S607
             "cf-terraforming",
             "generate",
             "--resource-type",
             f"cloudflare_{resource_type}",
-            "-a" if resource_type in ACCOUNT_LEVEL else "-z",
+            "-a" if account else "-z",
             identifier,
             "--terraform-binary-path",
             Path("terraform").resolve(),
+            *args,
         ],
         # PATH is needed if cf-terraforming was installed via Homebrew.
         env={"CLOUDFLARE_API_TOKEN": api_token, "PATH": os.getenv("PATH")},
@@ -212,7 +213,14 @@ def print_urls_from_email_message(file):
 def account(api_token, account_id):
     """Print account-level resources"""
     for resource_type in sorted(ACCOUNT_LEVEL_USED):
-        result = run_cf_terraforming(api_token, resource_type, account_id)
+        args = []
+        # cf-terraforming generates list items only for the lists named by --resource-id.
+        if resource_type == "list_item":
+            client = Cloudflare(api_token=api_token)
+            if list_ids := [item.id for item in client.rules.lists.list(account_id=account_id)]:
+                args = ["--resource-id", f"cloudflare_list_item={','.join(list_ids)}"]
+
+        result = run_cf_terraforming(api_token, resource_type, account_id, *args, account=True)
 
         if stdout := result.stdout:
             click.echo(sort_resources(stdout))
@@ -286,10 +294,12 @@ def zones(api_token, defaults):
         resources = defaultdict(list)
 
         for domain, zone_id in zone_ids.items():
-            result = run_cf_terraforming(api_token, resource_type, zone_id)
+            result = run_cf_terraforming(api_token, resource_type, zone_id, account=False)
 
             for line in get_error_messages(result):
-                click.secho(f"{domain}: {line}", fg="red", err=True)
+                # A zone without the resource type is omitted from the comparison.
+                if not re.search(r'^no resources of type "\w+" found to generate$', line):
+                    click.secho(f"{domain}: {line}", fg="red", err=True)
 
             disabled = False
             default = False
@@ -376,15 +386,24 @@ def events(api_token, hours, limit):
 @account_id_option
 def unused(api_token, account_id):
     """Confirm unused resources"""
-    sets = (
-        ("BAD_REQUEST", BAD_REQUEST, " 400 Bad Request "),
-        ("DEPRECATED", DEPRECATED, ' is deprecated. The terraform config might not be generated."'),
-        ("FORBIDDEN", FORBIDDEN, " 403 Forbidden "),
-        ("UNAUTHORIZED", UNAUTHORIZED, " 401 Unauthorized "),
-        ("UNSUPPORTED", UNSUPPORTED, ' msg="Unsupported terraform v5 provider resource" '),
+    deprecated = ' is deprecated. The terraform config might not be generated."'
+    forbidden = " 403 Forbidden "
+    unsupported = ' msg="Unsupported terraform v5 provider resource" '
+    # Resource types that exist at both levels can have different errors at each level.
+    account_sets = (
+        ("DEPRECATED", ACCOUNT_LEVEL_DEPRECATED, deprecated),
+        ("FORBIDDEN", ACCOUNT_LEVEL_FORBIDDEN, forbidden),
+        ("UNSUPPORTED", UNSUPPORTED, unsupported),
+    )
+    zone_sets = (
+        ("BAD_REQUEST", ZONE_LEVEL_BAD_REQUEST, " 400 Bad Request "),
+        ("DEPRECATED", ZONE_LEVEL_DEPRECATED, deprecated),
+        ("FORBIDDEN", ZONE_LEVEL_FORBIDDEN, forbidden),
+        ("UNAUTHORIZED", ZONE_LEVEL_UNAUTHORIZED, " 401 Unauthorized "),
+        ("UNSUPPORTED", UNSUPPORTED, unsupported),
     )
 
-    def _unused(result):
+    def _unused(result, sets):
         for name, values, substring in sets:
             if resource_type in values and substring not in result.stderr:
                 click.secho(f"{resource_type} not expected in {name}", fg="blue")
@@ -398,7 +417,7 @@ def unused(api_token, account_id):
             if (
                 ' msg="No resource IDs defined in Terraform for resource ' not in line
                 and not re.search(r'^no resources of type "\w+" found to generate$', line)
-                and not any(substring not in line or resource_type not in values for (_, values, substring) in sets)
+                and not any(substring in line and resource_type in values for (_, values, substring) in sets)
             ):
                 click.secho(f"{resource_type}: {line}", fg="red")
 
@@ -419,9 +438,9 @@ def unused(api_token, account_id):
     zone_id = client.zones.list(name="open-contracting.org").result[0].id
 
     for resource_type in sorted(ACCOUNT_LEVEL - ACCOUNT_LEVEL_USED - ACCOUNT_LEVEL_IGNORE):
-        _unused(run_cf_terraforming(api_token, resource_type, account_id))
-    for resource_type in sorted(ZONE_LEVEL - ZONE_LEVEL_USED - ZONE_LEVEL_DEFAULT):
-        _unused(run_cf_terraforming(api_token, resource_type, zone_id))
+        _unused(run_cf_terraforming(api_token, resource_type, account_id, account=True), account_sets)
+    for resource_type in sorted(ZONE_LEVEL - ZONE_LEVEL_USED - ZONE_LEVEL_DEFAULT - ZONE_LEVEL_IGNORE):
+        _unused(run_cf_terraforming(api_token, resource_type, zone_id, account=False), zone_sets)
 
 
 @cli.group()
@@ -779,10 +798,14 @@ MYSQL_ORDER = (
     (31, 30),
 )
 
+# Some resource types exist at both levels, like custom_pages, ruleset and access_rule.
 ACCOUNT_LEVEL_USED = {
     "account_dns_settings",
     "custom_pages",
+    "list",  # https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/
+    "list_item",
     "pages_project",
+    "ruleset",  # https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/
     "turnstile_widget",
     "zone",
     "web_analytics_site",
@@ -795,10 +818,12 @@ ACCOUNT_LEVEL_IGNORE = {
 ACCOUNT_LEVEL_FORBIDDEN = {
     "account_token",
     "api_token",
+    "logpush_job",  # https://developers.cloudflare.com/logs/logpush/
     "user",
     "workers_for_platforms_dispatch_namespace",  # https://developers.cloudflare.com/cloudflare-for-platforms/workers-for-platforms/reference/how-workers-for-platforms-works/
 }
 ACCOUNT_LEVEL_UNUSED = {
+    "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
     "account_dns_settings_internal_view",  # https://developers.cloudflare.com/dns/internal-dns/
     "pages_domain",  # https://developers.cloudflare.com/rules/origin-rules/tutorials/point-to-pages-with-custom-domain/
     # AI https://developers.cloudflare.com/ai-gateway/ https://developers.cloudflare.com/ai-search/
@@ -818,6 +843,7 @@ ZONE_LEVEL_USED = {
     "authenticated_origin_pulls_settings",  # https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/
     "bot_management",  # https://developers.cloudflare.com/bots/get-started/bot-management/
     "certificate_pack",  # https://developers.cloudflare.com/ssl/edge-certificates/custom-certificates/#certificate-packs
+    "custom_pages",  # https://developers.cloudflare.com/rules/custom-errors/
     "dns_record",
     "managed_transforms",
     "ruleset",
@@ -838,6 +864,10 @@ ZONE_LEVEL_DEFAULT = {
     "leaked_credential_check",
     "waiting_room_settings",
 }
+# Cloudflare discovers API Shield endpoints from traffic, which can't be set to ignored without Enterprise.
+ZONE_LEVEL_IGNORE = {
+    "api_shield_discovery_operation",
+}
 ZONE_LEVEL_BAD_REQUEST = {
     "content_scanning_expression",
     "custom_ssl",  # https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/#custom-ssltls
@@ -851,6 +881,7 @@ ZONE_LEVEL_UNAUTHORIZED = {
 }
 ZONE_LEVEL_FORBIDDEN = {
     "api_shield",
+    "custom_hostname",  # https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/domain-support/
     "logpush_job",
     "regional_hostname",  # https://developers.cloudflare.com/data-localization/regional-services/
     "regional_tiered_cache",  # https://developers.cloudflare.com/smart-shield/configuration/regional-tiered-cache/
@@ -892,8 +923,6 @@ ZONE_LEVEL_UNUSED = {
     "page_shield_policy",  # https://developers.cloudflare.com/page-shield/
     # API Shield https://developers.cloudflare.com/api-shield/
     "api_shield_operation",
-    "api_shield_operation_schema_validation_settings",
-    "api_shield_schema",
     # SSL/TLS
     "authenticated_origin_pulls",  # https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/
     "authenticated_origin_pulls_certificate",
@@ -902,9 +931,6 @@ ZONE_LEVEL_UNUSED = {
     "mtls_certificate",  # https://developers.cloudflare.com/ssl/client-certificates/
     # Web Application Firewall
     "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
-    "content_scanning",  # https://developers.cloudflare.com/waf/detections/malicious-uploads/
-    "list",  # https://developers.cloudflare.com/waf/tools/lists/lists-api/
-    "list_item",
     "user_agent_blocking_rule",  # https://developers.cloudflare.com/waf/tools/user-agent-blocking/
     "zone_lockdown",  # https://developers.cloudflare.com/waf/tools/zone-lockdown/
     #
@@ -925,7 +951,6 @@ ZONE_LEVEL_UNUSED = {
     #
     # Developer platform https://developers.cloudflare.com/directory/?product-group=Developer+platform
     #
-    "custom_hostname",  # https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/domain-support/
     "d1_database",  # https://developers.cloudflare.com/d1/
     "hyperdrive_config",  # https://developers.cloudflare.com/hyperdrive/
     "workers_route",  # https://developers.cloudflare.com/workers/configuration/routing/
@@ -979,7 +1004,8 @@ ZONE_LEVEL_UNUSED = {
     "byo_ip_prefix",  # https://developers.cloudflare.com/byoip/
 }
 ZONE_LEVEL_DEPRECATED = {
-    "api_shield_discovery_operation",
+    "api_shield_operation_schema_validation_settings",
+    "api_shield_schema",
     "snippets",
 }
 
@@ -1009,6 +1035,7 @@ UNSUPPORTED = {
     "moq_relay",
     "origin_cloud_region",
     # Application security
+    "content_scanning",  # https://developers.cloudflare.com/waf/detections/malicious-uploads/
     "security_insights_configuration",
     "security_txt",
     "vulnerability_scanner_credential",
@@ -1178,16 +1205,13 @@ ZONE_LEVEL = (
     | ZONE_LEVEL_DEFAULT
     | ZONE_LEVEL_DEPRECATED
     | ZONE_LEVEL_FORBIDDEN
+    | ZONE_LEVEL_IGNORE
     | ZONE_LEVEL_UNAUTHORIZED
     | ZONE_LEVEL_UNUSED
     | ZONE_LEVEL_USED
 )
 
 RESOURCE_TYPES = ACCOUNT_LEVEL | ZONE_LEVEL | UNSUPPORTED
-BAD_REQUEST = ZONE_LEVEL_BAD_REQUEST
-FORBIDDEN = ACCOUNT_LEVEL_FORBIDDEN | ZONE_LEVEL_FORBIDDEN
-DEPRECATED = ACCOUNT_LEVEL_DEPRECATED | ZONE_LEVEL_DEPRECATED
-UNAUTHORIZED = ZONE_LEVEL_UNAUTHORIZED
 
 if __name__ == "__main__":
     cli()

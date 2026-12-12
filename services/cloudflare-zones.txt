@@ -46,41 +46,58 @@ argo_tiered_caching
 {
   "value": "on"
 }
+authenticated_origin_pulls_settings
 bot_management
 contracting5.org, dream-office.org, open-contracting.com, open-contracting.eu, open-contracting.info, open-spending.eu: {
+  "ai_bots_migration_opt_out": false,
   "ai_bots_protection": "disabled",
+  "ai_training": "disabled",
+  "ai_user": "disabled",
+  "bot_preference_sync_enabled": false,
   "cf_robots_variant": "off",
+  "content_bots_protection": "disabled",
   "crawler_protection": "disabled",
   "enable_js": false,
   "fight_mode": false,
-  "is_robots_txt_managed": false
+  "is_robots_txt_managed": false,
+  "ai_agents": {
+    "anthropic_agent": "disabled",
+    "google_agent": "disabled",
+    "instinct": "disabled",
+    "muse": "disabled",
+    "openai_agent": "disabled"
+  }
 }
 open-contracting.org: {
+  "ai_bots_migration_opt_out": false,
   "ai_bots_protection": "disabled",
+  "ai_training": "disabled",
+  "ai_user": "disabled",
+  "bot_preference_sync_enabled": false,
   "cf_robots_variant": "off",
+  "content_bots_protection": "disabled",
   "crawler_protection": "disabled",
   "enable_js": true,
   "fight_mode": false,
-  "is_robots_txt_managed": false
+  "is_robots_txt_managed": false,
+  "ai_agents": {
+    "anthropic_agent": "disabled",
+    "google_agent": "disabled",
+    "instinct": "disabled",
+    "muse": "disabled",
+    "openai_agent": "disabled"
+  }
 }
 certificate_pack
-contracting5.org, dream-office.org, open-contracting.com, open-contracting.info, open-contracting.org, open-spending.eu: {
-  "certificate_authority": "google",
-  "type": "universal",
-  "validation_method": "txt",
-  "validity_days": 90
-}
-open-contracting.eu: {
-  "certificate_authority": "lets_encrypt",
-  "type": "universal",
-  "validation_method": "txt",
-  "validity_days": 90
-}
-open-contracting.org: {
+{
   "certificate_authority": "google",
   "type": "advanced",
   "validation_method": "txt",
   "validity_days": 90
+}
+custom_pages
+{
+  "state": "default"
 }
 managed_transforms
 {
@@ -165,6 +182,69 @@ open-contracting.org: {
   "name": "default",
   "phase": "http_config_settings"
 }
+open-contracting.org, open-spending.eu: {
+  "kind": "zone",
+  "name": "default",
+  "phase": "http_ratelimit",
+  "rules": [
+    {
+      "action": "block",
+      "description": "Rate limit unverified clients",
+      "enabled": true,
+      "expression": "(not cf.bot_management.verified_bot and not starts_with(http.request.uri.path, \"/wp-admin/\") and not starts_with(http.request.uri.path, \"/wp-includes/\") and not starts_with(http.request.uri.path, \"/wp-content/\"))",
+      "id": null,
+      "ratelimit": {
+        "characteristics": [
+          "ip.src",
+          "cf.colo.id"
+        ],
+        "mitigation_timeout": 10,
+        "period": 10,
+        "requests_per_period": 300
+      }
+    }
+  ]
+}
+open-contracting.org: {
+  "description": "Ruleset made with WP Cloudflare Super Page Cache Plugin",
+  "kind": "zone",
+  "name": "WP Cloudflare Super Page Cache Plugin",
+  "phase": "http_request_cache_settings",
+  "rules": [
+    {
+      "action": "set_cache_settings",
+      "action_parameters": {
+        "browser_ttl": {
+          "mode": "respect_origin"
+        },
+        "cache": true,
+        "edge_ttl": {
+          "mode": "respect_origin",
+          "status_code_ttl": [
+            {
+              "status_code_range": {
+                "from": 400,
+                "to": 499
+              },
+              "value": 0
+            },
+            {
+              "status_code_range": {
+                "from": 500,
+                "to": 599
+              },
+              "value": -1
+            }
+          ]
+        }
+      },
+      "description": "[DO NOT EDIT] WP Super Page Cache Plugin rules for https://www.open-contracting.org",
+      "enabled": true,
+      "expression": "(http.host wildcard \"www.open-contracting.org*\" and not http.cookie contains \"comment_\" and not http.cookie contains \"woocommerce_\" and not http.cookie contains \"wordpress\" and not http.cookie contains \"xf_\" and not http.cookie contains \"edd_\" and not http.cookie contains \"jetpack\" and not http.cookie contains \"yith_wcwl_session_\" and not http.cookie contains \"yith_wrvp_\" and not http.cookie contains \"wpsc_\" and not http.cookie contains \"ecwid\" and not http.cookie contains \"ec_\" and not http.cookie contains \"bookly\" and not http.request.uri wildcard \"/*ao_noptirocket*\" and not http.request.uri wildcard \"/*jetpack=comms*\" and not http.request.uri wildcard \"/*kinsta-monitor*\" and not http.request.uri wildcard \"*ao_speedup_cachebuster*\" and not http.request.uri wildcard \"/*removed_item*\" and not http.request.uri wildcard \"/my-account*\" and not http.request.uri wildcard \"/wc-api/*\" and not http.request.uri wildcard \"/edd-api/*\" and not http.request.uri wildcard \"/wp-json*\" and not http.request.uri contains \"/wp-admin\" and not http.request.uri contains \"/wp-login\" and not http.request.uri.path contains \".xml\" and not http.request.uri.path contains \".xsl\" and not http.request.uri.path contains \"robots.txt\")",
+      "id": null
+    }
+  ]
+}
 open-contracting.org: {
   "kind": "zone",
   "name": "default",
@@ -182,11 +262,30 @@ open-spending.eu: {
         "browser_ttl": {
           "mode": "respect_origin"
         },
-        "cache": true
+        "cache": true,
+        "edge_ttl": {
+          "mode": "respect_origin",
+          "status_code_ttl": [
+            {
+              "status_code_range": {
+                "from": 400,
+                "to": 499
+              },
+              "value": 0
+            },
+            {
+              "status_code_range": {
+                "from": 500,
+                "to": 599
+              },
+              "value": -1
+            }
+          ]
+        }
       },
       "description": "[DO NOT EDIT] WP Super Page Cache Plugin rules for https://www.open-spending.eu",
       "enabled": true,
-      "expression": "(http.host wildcard \"www.open-spending.eu*\" and not http.cookie contains \"comment_\" and not http.cookie contains \"woocommerce_\" and not http.cookie contains \"wordpress\" and not http.cookie contains \"xf_\" and not http.cookie contains \"edd_\" and not http.cookie contains \"jetpack\" and not http.cookie contains \"yith_wcwl_session_\" and not http.cookie contains \"yith_wrvp_\" and not http.cookie contains \"wpsc_\" and not http.cookie contains \"ecwid\" and not http.cookie contains \"ec_\" and not http.cookie contains \"bookly\" and not http.request.uri contains \"ao_noptirocket\" and not http.request.uri contains \"jetpack=comms\" and not http.request.uri contains \"kinsta-monitor\" and not http.request.uri contains \"ao_speedup_cachebuster\" and not http.request.uri contains \"removed_item\" and not http.request.uri contains \"/my-account\" and not http.request.uri contains \"/wc-api\" and not http.request.uri contains \"/edd-api\" and not http.request.uri contains \"/wp-json\" and not http.request.uri contains \"/wp-admin\" and not http.request.uri contains \"/wp-login\" and not http.request.uri.path contains \".xml\" and not http.request.uri.path contains \".xsl\" and not http.request.uri.path contains \"robots.txt\")",
+      "expression": "(http.host wildcard \"www.open-spending.eu*\" and not http.cookie contains \"comment_\" and not http.cookie contains \"woocommerce_\" and not http.cookie contains \"wordpress\" and not http.cookie contains \"xf_\" and not http.cookie contains \"edd_\" and not http.cookie contains \"jetpack\" and not http.cookie contains \"yith_wcwl_session_\" and not http.cookie contains \"yith_wrvp_\" and not http.cookie contains \"wpsc_\" and not http.cookie contains \"ecwid\" and not http.cookie contains \"ec_\" and not http.cookie contains \"bookly\" and not http.request.uri wildcard \"/*ao_noptirocket*\" and not http.request.uri wildcard \"/*jetpack=comms*\" and not http.request.uri wildcard \"/*kinsta-monitor*\" and not http.request.uri wildcard \"*ao_speedup_cachebuster*\" and not http.request.uri wildcard \"/*removed_item*\" and not http.request.uri wildcard \"/my-account*\" and not http.request.uri wildcard \"/wc-api/*\" and not http.request.uri wildcard \"/edd-api/*\" and not http.request.uri wildcard \"/wp-json*\" and not http.request.uri contains \"/wp-admin\" and not http.request.uri contains \"/wp-login\" and not http.request.uri.path contains \".xml\" and not http.request.uri.path contains \".xsl\" and not http.request.uri.path contains \"robots.txt\")",
       "id": null
     }
   ]
@@ -204,7 +303,6 @@ url_normalization_settings
 zone_dns_settings
 {
   "flatten_all_cnames": false,
-  "foundation_dns": false,
   "multi_provider": false,
   "ns_ttl": 86400,
   "secondary_overrides": false,
