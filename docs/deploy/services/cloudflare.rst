@@ -310,13 +310,9 @@ Pages
 Bulk Redirects
 ~~~~~~~~~~~~~~
 
-The ``pages.dev`` subdomains of Pages projects redirect to their custom domains, so that content is served at its canonical address only. `Reference <https://developers.cloudflare.com/pages/how-to/redirect-to-custom-domain/>`__
-
-To add a Pages project's ``pages.dev`` subdomain:
-
 -  Open `Bulk Redirects <https://dash.cloudflare.com/db6be30e1a0704432e9e1e32ac612fe9/bulk-redirects>`__
--  Click the *Edit* link for the ``pages_dev`` list
--  Click the *Add URLs* button, and then click *Add manually*
+-  Under *Bulk Redirect Lists*, click the ``pages_dev`` link
+-  Click the *Add redirect* button, and open the *Or, manually add URL redirects* dropdown
 
    Source URL
      ``PROJECT.pages.dev``
@@ -327,11 +323,9 @@ To add a Pages project's ``pages.dev`` subdomain:
    Edit parameters
      Check *Preserve query string*, *Subpath matching* and *Preserve path suffix*
 
--  Click the *Continue* button, and then click the *Add to list* button
+-  Click the *Save* button
 
-The ``pages_dev`` Bulk Redirect rule redirects requests whose URL is in the ``pages_dev`` list.
-
-.. note:: Pages projects without a custom domain, like ``dream-technical-design``, aren't redirected.
+Reference: `Redirect *.pages.dev to a custom domain <https://developers.cloudflare.com/pages/how-to/redirect-to-custom-domain/>`__
 
 Miscellaneous
 ~~~~~~~~~~~~~
