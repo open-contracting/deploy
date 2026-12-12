@@ -58,9 +58,7 @@ def print_resources(resources, *, disabled=True, default=False):
                 click.echo(f"{click.style(', '.join(domains), fg='yellow')}: {value}")
 
 
-def run_cf_terraforming(api_token, resource_type, identifier, *args, account=None):
-    if account is None:
-        account = resource_type in ACCOUNT_LEVEL
+def run_cf_terraforming(api_token, resource_type, identifier, *args, account):
     return subprocess.run(  # noqa: S603
         [  # noqa: S607
             "cf-terraforming",
@@ -201,7 +199,7 @@ def print_urls_from_email_message(file):
 @account_id_option
 def account(api_token, account_id):
     """Print account-level resources"""
-    for resource_type in sorted(ACCOUNT_LEVEL_USED | ALSO_ACCOUNT_LEVEL_USED):
+    for resource_type in sorted(ACCOUNT_LEVEL_USED):
         args = []
         # cf-terraforming generates list items only for the lists named by --resource-id.
         if resource_type == "list_item":
@@ -225,7 +223,7 @@ def account(api_token, account_id):
 @click.option("--defaults", is_flag=True, help="Compare default resource types only")
 def zones(api_token, defaults):
     """Compare zones' resources"""
-    resource_types = ZONE_LEVEL_DEFAULT if defaults else (ZONE_LEVEL_USED | ALSO_ZONE_LEVEL_USED) - {"dns_record"}
+    resource_types = ZONE_LEVEL_DEFAULT if defaults else ZONE_LEVEL_USED - {"dns_record"}
 
     client = Cloudflare(api_token=api_token)
     zone_ids = {zone.name: zone.id for zone in client.zones.list()}
@@ -361,17 +359,25 @@ def events(api_token, hours, limit):
 @account_id_option
 def unused(api_token, account_id):
     """Confirm unused resources"""
-    sets = (
-        ("BAD_REQUEST", BAD_REQUEST, " 400 Bad Request "),
-        ("DEPRECATED", DEPRECATED, ' is deprecated. The terraform config might not be generated."'),
-        ("FORBIDDEN", FORBIDDEN, " 403 Forbidden "),
-        ("UNAUTHORIZED", UNAUTHORIZED, " 401 Unauthorized "),
-        ("UNSUPPORTED", UNSUPPORTED, ' msg="Unsupported terraform v5 provider resource" '),
+    deprecated = ' is deprecated. The terraform config might not be generated."'
+    forbidden = " 403 Forbidden "
+    unsupported = ' msg="Unsupported terraform v5 provider resource" '
+    # Resource types that exist at both levels can have different errors at each level.
+    account_sets = (
+        ("DEPRECATED", ACCOUNT_LEVEL_DEPRECATED, deprecated),
+        ("FORBIDDEN", ACCOUNT_LEVEL_FORBIDDEN, forbidden),
+        ("UNSUPPORTED", UNSUPPORTED, unsupported),
+    )
+    zone_sets = (
+        ("BAD_REQUEST", ZONE_LEVEL_BAD_REQUEST, " 400 Bad Request "),
+        ("DEPRECATED", ZONE_LEVEL_DEPRECATED, deprecated),
+        ("FORBIDDEN", ZONE_LEVEL_FORBIDDEN, forbidden),
+        ("UNAUTHORIZED", ZONE_LEVEL_UNAUTHORIZED, " 401 Unauthorized "),
+        ("UNSUPPORTED", UNSUPPORTED, unsupported),
     )
 
-    def _unused(result, *, expected=True):
-        # The expected errors are for the level of the set that contains the resource type.
-        for name, values, substring in sets if expected else ():
+    def _unused(result, sets):
+        for name, values, substring in sets:
             if resource_type in values and substring not in result.stderr:
                 click.secho(f"{resource_type} not expected in {name}", fg="blue")
 
@@ -384,9 +390,7 @@ def unused(api_token, account_id):
             if (
                 ' msg="No resource IDs defined in Terraform for resource ' not in line
                 and not re.search(r'^no resources of type "\w+" found to generate$', line)
-                and not (
-                    expected and any(substring in line and resource_type in values for (_, values, substring) in sets)
-                )
+                and not any(substring in line and resource_type in values for (_, values, substring) in sets)
             ):
                 click.secho(f"{resource_type}: {line}", fg="red")
 
@@ -407,11 +411,9 @@ def unused(api_token, account_id):
     zone_id = client.zones.list(name="open-contracting.org").result[0].id
 
     for resource_type in sorted(ACCOUNT_LEVEL - ACCOUNT_LEVEL_USED - ACCOUNT_LEVEL_IGNORE):
-        _unused(run_cf_terraforming(api_token, resource_type, account_id))
+        _unused(run_cf_terraforming(api_token, resource_type, account_id, account=True), account_sets)
     for resource_type in sorted(ZONE_LEVEL - ZONE_LEVEL_USED - ZONE_LEVEL_DEFAULT):
-        _unused(run_cf_terraforming(api_token, resource_type, zone_id))
-    for resource_type in sorted(ALSO_ACCOUNT_LEVEL_UNUSED):
-        _unused(run_cf_terraforming(api_token, resource_type, account_id, account=True), expected=False)
+        _unused(run_cf_terraforming(api_token, resource_type, zone_id, account=False), zone_sets)
 
 
 @cli.group()
@@ -769,6 +771,7 @@ MYSQL_ORDER = (
     (31, 30),
 )
 
+# Some resource types exist at both levels, like custom_pages, ruleset and access_rule.
 ACCOUNT_LEVEL_USED = {
     "account_dns_settings",
     "custom_pages",
@@ -776,23 +779,10 @@ ACCOUNT_LEVEL_USED = {
     "list_item",
     "pages_project",
     "registrar_domain",
+    "ruleset",  # https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/
     "turnstile_widget",
     "zone",
     "web_analytics_site",
-}
-# Resource types that exist at both levels are in the set for one level, and in one of these sets for the other.
-# Zone-level resource types that are also used at the account level, like the Bulk Redirect rule.
-ALSO_ACCOUNT_LEVEL_USED = {
-    "ruleset",
-}
-# Zone-level resource types that also exist at the account level, where they are unused.
-ALSO_ACCOUNT_LEVEL_UNUSED = {
-    "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
-    "logpush_job",  # https://developers.cloudflare.com/logs/logpush/
-}
-# Account-level resource types that are also used at the zone level, like default custom error pages.
-ALSO_ZONE_LEVEL_USED = {
-    "custom_pages",  # https://developers.cloudflare.com/rules/custom-errors/
 }
 ACCOUNT_LEVEL_IGNORE = {
     "account",
@@ -806,7 +796,9 @@ ACCOUNT_LEVEL_FORBIDDEN = {
     "workers_for_platforms_dispatch_namespace",  # https://developers.cloudflare.com/cloudflare-for-platforms/workers-for-platforms/reference/how-workers-for-platforms-works/
 }
 ACCOUNT_LEVEL_UNUSED = {
+    "access_rule",  # https://developers.cloudflare.com/waf/tools/ip-access-rules/
     "account_dns_settings_internal_view",  # https://developers.cloudflare.com/dns/internal-dns/
+    "logpush_job",  # https://developers.cloudflare.com/logs/logpush/
     "pages_domain",  # https://developers.cloudflare.com/rules/origin-rules/tutorials/point-to-pages-with-custom-domain/
 }
 ACCOUNT_LEVEL_DEPRECATED = {
@@ -820,6 +812,7 @@ ZONE_LEVEL_USED = {
     "authenticated_origin_pulls_settings",  # https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/
     "bot_management",  # https://developers.cloudflare.com/bots/get-started/bot-management/
     "certificate_pack",  # https://developers.cloudflare.com/ssl/edge-certificates/custom-certificates/#certificate-packs
+    "custom_pages",  # https://developers.cloudflare.com/rules/custom-errors/
     "dns_record",
     "managed_transforms",
     "ruleset",
@@ -1099,10 +1092,6 @@ ZONE_LEVEL = (
 )
 
 RESOURCE_TYPES = ACCOUNT_LEVEL | ZONE_LEVEL | UNSUPPORTED
-BAD_REQUEST = ZONE_LEVEL_BAD_REQUEST
-FORBIDDEN = ACCOUNT_LEVEL_FORBIDDEN | ZONE_LEVEL_FORBIDDEN
-DEPRECATED = ACCOUNT_LEVEL_DEPRECATED | ZONE_LEVEL_DEPRECATED
-UNAUTHORIZED = ZONE_LEVEL_UNAUTHORIZED
 
 if __name__ == "__main__":
     cli()
