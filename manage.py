@@ -58,7 +58,7 @@ def print_resources(resources, *, disabled=True, default=False):
                 click.echo(f"{click.style(', '.join(domains), fg='yellow')}: {value}")
 
 
-def run_cf_terraforming(api_token, resource_type, identifier, *, account=None):
+def run_cf_terraforming(api_token, resource_type, identifier, *args, account=None):
     if account is None:
         account = resource_type in ACCOUNT_LEVEL
     return subprocess.run(  # noqa: S603
@@ -69,6 +69,7 @@ def run_cf_terraforming(api_token, resource_type, identifier, *, account=None):
             f"cloudflare_{resource_type}",
             "-a" if account else "-z",
             identifier,
+            *args,
         ],
         # PATH is needed if cf-terraforming was installed via Homebrew.
         env={"CLOUDFLARE_API_TOKEN": api_token, "PATH": os.getenv("PATH")},
@@ -201,7 +202,14 @@ def print_urls_from_email_message(file):
 def account(api_token, account_id):
     """Print account-level resources"""
     for resource_type in sorted(ACCOUNT_LEVEL_USED | ALSO_ACCOUNT_LEVEL_USED):
-        result = run_cf_terraforming(api_token, resource_type, account_id, account=True)
+        args = []
+        # cf-terraforming generates list items only for the lists named by --resource-id.
+        if resource_type == "list_item":
+            client = Cloudflare(api_token=api_token)
+            if list_ids := [item.id for item in client.rules.lists.list(account_id=account_id)]:
+                args = ["--resource-id", f"cloudflare_list_item={','.join(list_ids)}"]
+
+        result = run_cf_terraforming(api_token, resource_type, account_id, *args, account=True)
 
         if stdout := result.stdout:
             click.echo(stdout)
