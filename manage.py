@@ -439,7 +439,7 @@ def unused(api_token, account_id):
 
     for resource_type in sorted(ACCOUNT_LEVEL - ACCOUNT_LEVEL_USED - ACCOUNT_LEVEL_IGNORE):
         _unused(run_cf_terraforming(api_token, resource_type, account_id, account=True), account_sets)
-    for resource_type in sorted(ZONE_LEVEL - ZONE_LEVEL_USED - ZONE_LEVEL_DEFAULT):
+    for resource_type in sorted(ZONE_LEVEL - ZONE_LEVEL_USED - ZONE_LEVEL_DEFAULT - ZONE_LEVEL_IGNORE):
         _unused(run_cf_terraforming(api_token, resource_type, zone_id, account=False), zone_sets)
 
 
@@ -864,6 +864,10 @@ ZONE_LEVEL_DEFAULT = {
     "leaked_credential_check",
     "waiting_room_settings",
 }
+# Cloudflare discovers API Shield endpoints from traffic, which can't be set to ignored without Enterprise.
+ZONE_LEVEL_IGNORE = {
+    "api_shield_discovery_operation",
+}
 ZONE_LEVEL_BAD_REQUEST = {
     "content_scanning_expression",
     "custom_ssl",  # https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/#custom-ssltls
@@ -1000,7 +1004,6 @@ ZONE_LEVEL_UNUSED = {
     "byo_ip_prefix",  # https://developers.cloudflare.com/byoip/
 }
 ZONE_LEVEL_DEPRECATED = {
-    "api_shield_discovery_operation",
     "api_shield_operation_schema_validation_settings",
     "api_shield_schema",
     "snippets",
@@ -1202,6 +1205,7 @@ ZONE_LEVEL = (
     | ZONE_LEVEL_DEFAULT
     | ZONE_LEVEL_DEPRECATED
     | ZONE_LEVEL_FORBIDDEN
+    | ZONE_LEVEL_IGNORE
     | ZONE_LEVEL_UNAUTHORIZED
     | ZONE_LEVEL_UNUSED
     | ZONE_LEVEL_USED
