@@ -74,6 +74,167 @@ resource "cloudflare_custom_pages" "terraform_managed_resource_500_errors_9" {
   state      = "default"
 }
 
+resource "cloudflare_list" "terraform_managed_resource_bf0f9d8579d34ad1b2f891b2edcbc7d7_0" {
+  account_id  = "db6be30e1a0704432e9e1e32ac612fe9"
+  description = "Redirect pages.dev subdomains to custom domains (open-contracting/deploy#705)"
+  kind        = "redirect"
+  name        = "pages_dev"
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_03fb5642faee430891b0f0926d9746da_0" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "03fb5642faee430891b0f0926d9746da"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "credere-backend.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://credere.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_080661e386ba4e44b2dbb7ff46050826_1" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "080661e386ba4e44b2dbb7ff46050826"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "sostenibilidad-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://sostenibilidad.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_0c8810bf3eed472f992682ccd063813d_2" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "0c8810bf3eed472f992682ccd063813d"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "achatdurable-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://achatdurable.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_276addb0af374562a25a209462bcaa39_3" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "276addb0af374562a25a209462bcaa39"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "www-open-contracting-eu.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://www.open-contracting.eu/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_35080db380144a5f9f78a2f1303a8bff_4" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "35080db380144a5f9f78a2f1303a8bff"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "sustainable-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://sustainable.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_411b53890a5a4362b758272a0df66f64_5" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "411b53890a5a4362b758272a0df66f64"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "ec-bi-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://ec.bi.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_5bed9b49091b4d6283c0b068d1c22107_6" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "5bed9b49091b4d6283c0b068d1c22107"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "buyingai-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://buyingai.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_7ac2c476c20b409aacf4ad54dbf10a6d_7" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "7ac2c476c20b409aacf4ad54dbf10a6d"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "bi-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://do.bi.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_e612def39b5647c9ae54e39bf70b6182_8" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "e612def39b5647c9ae54e39bf70b6182"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "extension-explorer.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://extensions.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_e9fcf515ae4047c6b7647955d7ad9ef7_9" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "e9fcf515ae4047c6b7647955d7ad9ef7"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "lift-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://lift.open-contracting.org/"
+  }
+}
+
+resource "cloudflare_list_item" "terraform_managed_resource_f1df2cec69af4542a978690f35a244b7_10" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  list_id    = "f1df2cec69af4542a978690f35a244b7"
+  redirect = {
+    include_subdomains    = false
+    preserve_path_suffix  = true
+    preserve_query_string = true
+    source_url            = "mythbusting-open-contracting-org.pages.dev/"
+    status_code           = 301
+    subpath_matching      = true
+    target_url            = "https://mythbusting.open-contracting.org/"
+  }
+}
+
 resource "cloudflare_pages_project" "terraform_managed_resource_8f70b604-f477-4a12-bab5-8c1f9fb3ccb8_0" {
   account_id        = "db6be30e1a0704432e9e1e32ac612fe9"
   name              = "achatdurable-open-contracting-org"
@@ -663,6 +824,29 @@ resource "cloudflare_pages_project" "terraform_managed_resource_a26684fc-45c6-49
     }
     type = "github"
   }
+}
+
+resource "cloudflare_ruleset" "terraform_managed_resource_cf47884e8d81403ab5b2b671306de710_0" {
+  account_id = "db6be30e1a0704432e9e1e32ac612fe9"
+  kind       = "root"
+  name       = "default"
+  phase      = "http_request_redirect"
+  rules = [{
+    action = "redirect"
+    action_parameters = {
+      from_list = {
+        key  = "http.request.full_uri"
+        name = "pages_dev"
+      }
+    }
+    description  = "pages_dev"
+    enabled      = true
+    expression   = "http.request.full_uri in $pages_dev"
+    id           = null
+    last_updated = "2026-12-11T20:16:18.5547Z"
+    ref          = "a5888236a55f44fdb0aac477c00b5ae7"
+    version      = "1"
+  }]
 }
 
 resource "cloudflare_turnstile_widget" "terraform_managed_resource_db6be30e1a0704432e9e1e32ac612fe9_0" {
